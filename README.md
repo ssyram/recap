@@ -1,21 +1,22 @@
 # pi-recap
 
-A [pi](https://github.com/badlogic/pi-mono) extension that generates automatic session recaps using a lightweight LLM call. After each agent turn (or on a timer), a brief status summary appears above the editor — then fades into an info notification.
+A [pi](https://github.com/badlogic/pi-mono) extension that generates automatic session recaps using a lightweight LLM call. While an agent run is active, a brief timestamped status summary appears above the editor on the configured cadence. When the agent run ends, the cadence stops.
 
 Similar in spirit to Claude Code's session summary, recaps follow a structured past/present/future format so you always know what's done, what's happening now, and what's coming next.
 
 ## What it does
 
-- Monitors your conversation and triggers a recap when the agent finishes a turn or on a configurable timer
+- Starts the periodic recap countdown on `agent_start` and stops it on `agent_end`
 - Calls a small model (default: `gpt-5.4-nano`) to produce an objective, 1–3 sentence status summary
-- Displays the recap as a widget above the input editor for 30 seconds
-- After timeout, the widget disappears and the recap is preserved as an `info` notification
+- Displays each recap as `Recap (YYYY-MM-DD HH:mm:ss): ...` in a widget above the input editor for 30 seconds
+- Clears pre-`agent_end` recap widgets without converting them into `ui.notify` notifications
+- When `onAgentEnd` is enabled, fires one final recap request that overwrites any existing recap widget when it returns, then turns into `ui.notify` after the widget timeout
 - Adapts to the language used in the conversation
 
 **Example output:**
 
 ```
-📋 Fixed the provider prefix issue in agent .md — subagent now runs correctly. Just completed all four modules of the recap plugin; next step is to reload and verify the results.
+Recap (2026-05-04 14:32:09): Fixed the provider prefix issue in agent .md — subagent now runs correctly. Just completed all four modules of the recap plugin; next step is to reload and verify the results.
 ```
 
 ## Install
@@ -31,13 +32,13 @@ Create `~/.pi/recap.jsonc` (user-level) or `<project>/.pi/recap.jsonc` (project-
 
 ```jsonc
 {
-  // Periodic recap interval in minutes. 0 = disable timer.
+  // Periodic recap interval in minutes while an agent run is active. 0 = disable timer.
   "intervalMinutes": 5,
 
   // Model to use (bare name, no provider prefix).
   "model": "gpt-5.4-nano",
 
-  // Trigger recap when agent finishes a turn.
+  // Trigger one final fire-and-forget recap when agent finishes a turn, then stop the countdown.
   "onAgentEnd": true,
 
   // How long the widget stays visible (seconds). 0 = never auto-dismiss.
@@ -52,10 +53,10 @@ All fields are optional — defaults are shown above.
 
 ## How it works
 
-1. **Trigger** — on `agent_end` event and/or periodic `setInterval` (only when agent is idle)
+1. **Trigger** — `agent_start` starts the periodic countdown; `agent_end` stops the countdown and may trigger one final fire-and-forget recap when `onAgentEnd` is enabled
 2. **Collect** — reads the current session branch via `ctx.sessionManager.getBranch()`, extracts recent messages since the last recap
 3. **Summarize** — sends the collected context to a small model via `completeSimple()` with a prompt that asks for a factual standup-style recap
-4. **Display** — `setWidget("recap", ...)` renders above the editor; `setTimeout` clears it and fires `notify()` as a persistent info toast
+4. **Display** — `setWidget("recap", ...)` renders `Recap (YYYY-MM-DD HH:mm:ss): ...` above the editor; because the widget key is stable, the final recap overwrites any older visible recap when generation returns. `setTimeout` clears active-run recaps without forwarding them to `ui.notify`; final recaps use the same timeout and then become an `info` notification.
 
 The recap content never enters the LLM context — it is display-only.
 
@@ -63,7 +64,8 @@ The recap content never enters the LLM context — it is display-only.
 
 | File | Purpose |
 |------|---------|
-| `index.ts` | Entry point — event listeners, timer, widget lifecycle |
+| `index.ts` | Barrel entry point for pi extension loading |
+| `extension.ts` | Event listeners, timer, widget lifecycle |
 | `config.ts` | JSONC config loader with user/project merge |
 | `collect.ts` | Extracts messages from session entries |
 | `summarize.ts` | LLM call to generate recap text |
