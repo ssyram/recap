@@ -5,8 +5,8 @@
  * JSON.stringify — no truncation, so the recap model sees everything.
  */
 
-import type { ExtensionContext } from "@mariozechner/pi-coding-agent";
-import { buildSessionContext } from "@mariozechner/pi-coding-agent";
+import type { ExtensionContext } from "@earendil-works/pi-coding-agent";
+import { buildSessionContext } from "@earendil-works/pi-coding-agent";
 
 export interface CollectedContext {
 	/** Full serialized conversation for the LLM. */

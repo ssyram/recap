@@ -5,7 +5,7 @@
  * agent run is active, then stops the cadence at agent_end.
  */
 
-import type { ExtensionAPI, ExtensionContext } from "@mariozechner/pi-coding-agent";
+import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
 import { loadRecapConfig } from "./config.js";
 import { collectMessages } from "./collect.js";
 import { generateRecap } from "./summarize.js";

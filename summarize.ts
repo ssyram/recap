@@ -2,9 +2,9 @@
  * Call a small model to generate a one-line recap summary.
  */
 
-import { completeSimple } from "@mariozechner/pi-ai";
-import type { Api, Model, SimpleStreamOptions } from "@mariozechner/pi-ai";
-import type { ModelRegistry } from "@mariozechner/pi-coding-agent";
+import { completeSimple } from "@earendil-works/pi-ai";
+import type { Api, Model, SimpleStreamOptions } from "@earendil-works/pi-ai";
+import type { ModelRegistry } from "@earendil-works/pi-coding-agent";
 
 const SYSTEM_PROMPT = [
 	"You are an objective session recap writer.",
